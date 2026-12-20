@@ -57,6 +57,7 @@ async function fetchRemoteStandings(): Promise<Standing[] | null> {
       members: row.kelas && row.kelas !== 'UMUM' ? [row.kelas] : [],
       score: Number(row.skor_tertinggi) || 0,
       seconds: Math.max(0, Number(row.waktu_tercepat) || 0),
+      correct: 0,
     }));
   } catch {
     return null;
