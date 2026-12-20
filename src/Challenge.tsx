@@ -11,7 +11,6 @@ import {
   MIN_TEAM_SIZE,
   MAX_TEAM_SIZE,
   assignTeam,
-  comparePerformance,
   emptyTeam,
   formatDuration,
   gradeMap,
@@ -34,7 +33,10 @@ const letters = ['A', 'B', 'C', 'D'];
 const freshMap = () => mapSlots.map((): Tile | null => null);
 const counts = [paregreg.length + duelCount, mapSlots.length, quiz.length];
 const elapsed = (start: number) => Math.floor(Math.max(0, performance.now() - start) / 1000);
-const API_BASE = (import.meta.env.VITE_API_URL || 'https://majapahit-game-ce4bb.containers.snapdeploy.app/api').replace(/\/+$/, '');
+const clampScore = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
+const API_BASE = (
+  import.meta.env.VITE_API_URL || 'https://majapahit-game-ce4bb.containers.snapdeploy.app/api'
+).replace(/\/+$/, '');
 
 type View = 'lobby' | 'run' | 'result' | 'board';
 
@@ -46,19 +48,32 @@ type ApiLeaderboardRow = {
   waktu_tercepat?: number | null;
 };
 
+function sortStandings(list: Standing[]): Standing[] {
+  return [...list].sort((a, b) => {
+    const scoreDiff = clampScore(standingScore(b)) - clampScore(standingScore(a));
+    if (scoreDiff !== 0) return scoreDiff;
+    const aTime = a.seconds > 0 ? a.seconds : Number.MAX_SAFE_INTEGER;
+    const bTime = b.seconds > 0 ? b.seconds : Number.MAX_SAFE_INTEGER;
+    if (aTime !== bTime) return aTime - bTime;
+    return a.name.localeCompare(b.name);
+  });
+}
+
 async function fetchRemoteStandings(): Promise<Standing[] | null> {
   try {
     const res = await fetch(`${API_BASE}/leaderboard`, { cache: 'no-store' });
     if (!res.ok) return null;
     const data = (await res.json()) as ApiLeaderboardRow[];
     if (!Array.isArray(data)) return null;
-    return data.map((row) => ({
-      name: row.nama_siswa,
-      members: row.kelas && row.kelas !== 'UMUM' ? [row.kelas] : [],
-      score: Number(row.skor_tertinggi) || 0,
-      seconds: Math.max(0, Number(row.waktu_tercepat) || 0),
-      correct: 0,
-    }));
+    return sortStandings(
+      data.map((row) => ({
+        name: row.nama_siswa,
+        members: row.kelas && row.kelas !== 'UMUM' ? [row.kelas] : [],
+        score: clampScore(Number(row.skor_tertinggi) || 0),
+        seconds: Math.max(0, Number(row.waktu_tercepat) || 0),
+        correct: 0,
+      }))
+    );
   } catch {
     return null;
   }
@@ -73,6 +88,7 @@ async function postChallengeRun(payload: {
   runKey: string;
 }): Promise<boolean> {
   try {
+    const safeScore = clampScore(payload.score);
     const accuracyPct = TOTAL > 0 ? Number(((payload.correctCount / TOTAL) * 100).toFixed(2)) : 0;
     const kelas = payload.members.filter(Boolean).join(' · ') || 'UMUM';
     const res = await fetch(`${API_BASE}/runs`, {
@@ -82,8 +98,8 @@ async function postChallengeRun(payload: {
         nama_siswa: payload.teamName,
         kelas,
         mode: 'challenge',
-        skor: payload.score,
-        stars: payload.score >= 90 ? 3 : payload.score >= 70 ? 2 : 1,
+        skor: safeScore,
+        stars: safeScore >= 90 ? 3 : safeScore >= 70 ? 2 : 1,
         accuracy_pct: accuracyPct,
         duration_sec: payload.durationSec,
         idempotency_key: payload.runKey,
@@ -258,7 +274,8 @@ function MapRound({
 }
 
 function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) {
-  if (loading && !rows.length) {
+  const sortedRows = sortStandings(rows);
+  if (loading && !sortedRows.length) {
     return (
       <div className="border-2 border-[#615641] bg-[#14202f] p-5">
         <h2 className={`text-[30px] ${gold}`}>Memuat peringkat...</h2>
@@ -266,7 +283,7 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
       </div>
     );
   }
-  if (!rows.length) {
+  if (!sortedRows.length) {
     return (
       <div className="border-2 border-[#615641] bg-[#14202f] p-5">
         <h2 className={`text-[30px] ${gold}`}>Belum ada peringkat</h2>
@@ -274,8 +291,8 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
       </div>
     );
   }
-  const high = standingScore(rows[0]);
-  const low = standingScore(rows[rows.length - 1]);
+  const high = clampScore(standingScore(sortedRows[0]));
+  const low = clampScore(standingScore(sortedRows[sortedRows.length - 1]));
   return (
     <div>
       <div className="mb-4 grid grid-cols-2 gap-4">
@@ -290,7 +307,7 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
         ))}
       </div>
       <table className="w-full table-fixed border-collapse bg-[#14202f] text-left text-[25px] leading-none">
-        <caption className="sr-only">Peringkat kelompok berdasarkan poin, lalu waktu tercepat</caption>
+        <caption className="sr-only">Peringkat kelompok berdasarkan poin tertinggi, lalu waktu tercepat</caption>
         <thead className="bg-[#303749] text-[#f2c14e]">
           <tr>
             <th scope="col" className="w-28 px-3 py-3">Peringkat</th>
@@ -300,14 +317,19 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, idx) => (
+          {sortedRows.map((row, idx) => (
             <tr key={`${row.name}-${idx}`} className="border-b border-[#615641]">
-              <td className="px-3 py-2">{rows.findIndex((other) => comparePerformance(other, row) === 0) + 1}</td>
+              <td className="px-3 py-2">
+                {sortedRows.findIndex(
+                  (other) =>
+                    clampScore(standingScore(other)) === clampScore(standingScore(row)) && other.seconds === row.seconds
+                ) + 1}
+              </td>
               <th scope="row" className="break-words px-3 py-2 font-normal">
                 {row.name}
                 {row.members?.length ? <span className={`mt-1 block text-[20px] leading-tight ${ink}`}>{row.members.join(' · ')}</span> : null}
               </th>
-              <td className={`px-3 py-2 text-right ${gold}`}>{standingScore(row)}</td>
+              <td className={`px-3 py-2 text-right ${gold}`}>{clampScore(standingScore(row))}</td>
               <td className="px-3 py-2 text-right tabular-nums">{formatDuration(row.seconds)}</td>
             </tr>
           ))}
@@ -324,7 +346,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
   const [members, setMembers] = useState(emptyTeam);
   const [start, setStart] = useState(0);
   const [finish, setFinish] = useState<number | null>(null);
-  const [rows, setRows] = useState<Standing[]>(loadStandings);
+  const [rows, setRows] = useState<Standing[]>(() => sortStandings(loadStandings()));
   const [boardLoading, setBoardLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [answers, setAnswers] = useState<boolean[]>([]);
@@ -348,7 +370,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
   const duelStage = round === 0 ? question.duel : undefined;
   const checked = round === 1 ? mapChecked : chosen !== null && (duelStage === undefined || duel !== null);
   const activeRound = rounds[round];
-  const score = scoreFor(answers);
+  const score = clampScore(scoreFor(answers));
   const ready = !!name.trim() && validTeam(members);
   const assigned = assignTeam(members);
   const arenaOpen = view === 'run' && duelStage !== undefined && chosen !== null;
@@ -358,10 +380,10 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
     setBoardLoading(true);
     const remote = await fetchRemoteStandings();
     if (remote && remote.length > 0) {
-      setRows(remote);
+      setRows(sortStandings(remote));
       setSyncStatus('Sinkron dengan server');
     } else {
-      setRows(loadStandings());
+      setRows(sortStandings(loadStandings()));
       setSyncStatus('Menampilkan cache lokal');
     }
     setBoardLoading(false);
@@ -403,7 +425,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
     submittedRef.current = true;
     const memberNames = assigned.map((role) => role.member);
     const localNext = recordStanding(name, answers, finish, memberNames);
-    setRows(localNext);
+    setRows(sortStandings(localNext));
     setSyncStatus('Menyimpan ke server...');
     void (async () => {
       const ok = await postChallengeRun({
@@ -416,7 +438,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
       });
       const remote = await fetchRemoteStandings();
       if (remote && remote.length > 0) {
-        setRows(remote);
+        setRows(sortStandings(remote));
         setSyncStatus(ok ? 'Tersimpan di server' : 'Sinkron dengan server');
       } else {
         setSyncStatus(ok ? 'Tersimpan di server' : 'Gagal sinkron, tersimpan lokal');
@@ -606,10 +628,10 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#947b50] pt-3 text-[24px] leading-none">
                   <span className="text-[#b6efb0]">Benar {signed(CORRECT)}</span>
                   <span className="text-[#ffb7a9]">Salah {signed(WRONG)}</span>
-                  <span className={ink}>Skor bisa negatif.</span>
+                  <span className={ink}>Skor 0–100 poin.</span>
                 </div>
                 <p className={`mt-2 text-[21px] leading-tight ${ink}`}>
-                  Peran tetap di semua ronde. Poin menentukan peringkat; jika seri, waktu pengerjaan tercepat unggul.
+                  Peran tetap di semua ronde. Poin tertinggi menentukan peringkat; jika seri, waktu pengerjaan tercepat unggul.
                 </p>
               </section>
             </div>
@@ -734,7 +756,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                 </p>
                 {syncStatus && <p className={`mt-1 text-[21px] ${ink}`}>{syncStatus}</p>}
                 <p className="mt-2 text-[23px] leading-tight">
-                  Percobaan terbaik kelompok disimpan berdasarkan poin, lalu waktu tercepat.
+                  Percobaan terbaik kelompok disimpan berdasarkan poin (0–100), lalu waktu tercepat.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <PixelButton className={`${primary} !text-[14px]`} onClick={() => showBoard('result')}>
@@ -779,7 +801,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                   Leaderboard
                 </h2>
                 <p className={`mt-3 text-[25px] leading-tight ${ink}`}>
-                  {rows.length} kelompok telah selesai. Poin tertinggi di atas. Jika poin sama, waktu tercepat di atas.
+                  {rows.length} kelompok telah selesai. Poin tertinggi (0–100) di atas. Jika poin sama, waktu tercepat di atas.
                 </p>
                 {syncStatus && <p className="mt-3 text-[21px] text-[#b6efb0]">{syncStatus}</p>}
               </section>

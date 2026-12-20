@@ -140,7 +140,7 @@ app.get('/api/leaderboard', async (req, res) => {
         s.id AS student_id,
         s.display_name AS nama_siswa,
         s.class_name AS kelas,
-        MAX(r.score_clamped) AS skor_tertinggi,
+        GREATEST(0, LEAST(100, MAX(r.score_clamped))) AS skor_tertinggi,
         MIN(CASE WHEN r.duration_sec > 0 THEN r.duration_sec END) AS waktu_tercepat
       FROM mode_runs r
       JOIN students s ON s.id = r.student_id
