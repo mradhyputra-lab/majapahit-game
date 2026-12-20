@@ -1,0 +1,22 @@
+export default function World({ map = false }: { map?: boolean }) {
+  return <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#528a90"/><stop offset="1" stopColor="#e7ce8b"/></linearGradient>
+      <pattern id="water" width="80" height="28" patternUnits="userSpaceOnUse"><rect width="80" height="28" fill="#3189ad"/><path d="M3 8H27M43 20H70M14 10H33" stroke="#71c6cc" strokeWidth="3"/></pattern>
+      <pattern id="grass" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="#649443"/><path d="M6 16V11M3 13L6 16 9 12M33 36V31M30 33L33 36 36 32" stroke="#88b450" strokeWidth="2"/><rect x="19" y="23" width="3" height="3" fill="#c1c568"/></pattern>
+      <pattern id="brick" width="32" height="16" patternUnits="userSpaceOnUse"><rect width="32" height="16" fill="#b55236"/><path d="M0 0H32M0 8H32M16 0V8M0 8V16M32 8V16" stroke="#843c2b" strokeWidth="2"/></pattern>
+      <g id="tree"><rect x="-5" y="-6" width="10" height="40" fill="#674728"/><path d="M-28-5V-25H-20V-42H-10V-52H10V-43H23V-28H31V-5H20V7H-17V-5Z" fill="#245d3b"/><path d="M-23-19V-31H-12V-44H8V-35H19V-20H8V-9H-13V-19Z" fill="#3f8144"/><path d="M-14-30V-38H3V-29H14V-22H-8V-14H-20V-25Z" fill="#6ca348"/></g>
+      <g id="temple"><path d="M-70 45H70V28H58V10H48V-6H37V-28H28V-45H18V-65H9V-85H-9V-65H-18V-45H-28V-28H-37V-6H-48V10H-58V28H-70Z" fill="url(#brick)"/><path d="M-18 28V-9H18V28Z" fill="#342b29"/><path d="M-75 45H75V55H-75ZM-51 6H51V13H-51M-31-31H31V-24H-31" fill="#d5814c"/></g>
+      <g id="gate"><path d="M-91 60V-25H-81V-55H-70V-85H-59V-116H-47V-76H-35V-40H-25V60ZM25 60V-40H35V-76H47V-116H59V-85H70V-55H81V-25H91V60Z" fill="url(#brick)"/><path d="M-99 60H-18V72H-99ZM18 60H99V72H18ZM-89-26H-27V-18H-89ZM27-26H89V-18H27" fill="#d78950"/></g>
+    </defs>
+    <rect width="1280" height="720" fill="url(#sky)"/>
+    <g className="clouds" fill="#f3e7bc" opacity=".6"><path d="M90 83H135V68H190V79H222V95H90ZM660 61H700V44H756V57H810V74H660ZM1030 120H1060V102H1110V115H1150V130H1030Z"/></g>
+    <path d="M0 290L110 183 180 244 302 134 442 286 570 179 710 287 848 162 997 290 1130 175 1280 300V480H0Z" fill="#4d7660"/>
+    <path d="M0 344L171 250 293 302 400 230 581 360 714 265 920 357 1100 239 1280 340V520H0Z" fill="#396b4e"/>
+    <rect y="380" width="1280" height="340" fill="url(#grass)"/>
+    {map ? <><path d="M0 390Q160 300 230 410T570 480Q800 460 850 270T1280 280V720H0Z" fill="url(#water)"/><path d="M95 394L217 315 420 310 559 359 686 328 812 359 988 324 1144 398 1107 532 981 558 874 612 680 579 551 602 432 557 282 565 161 505Z" fill="#d8cd87"/><path d="M114 396L227 328 420 325 558 374 688 343 810 374 986 339 1126 405 1092 518 977 542 870 595 680 565 550 586 435 542 286 550 174 495Z" fill="url(#grass)"/><path d="M335 510L510 390 940 470" fill="none" stroke="#d7bb75" strokeWidth="14" strokeDasharray="14 9"/><g fill="#eee1b1"><path d="M116 548V592H151Z"/><path d="M1058 252V304H1100Z"/></g><path d="M95 596H158L145 608H108ZM1047 310H1106L1094 321H1060Z" fill="#74422d"/></> : <><path d="M0 570L370 536 530 565 680 550 840 585 1280 552V720H0Z" fill="url(#water)" className="water"/><path d="M0 540L371 510 530 538 681 523 840 556 1280 522V550L840 585 680 550 530 565 370 536 0 570Z" fill="#a99d67"/><path d="M750 720V594Q750 551 850 551H946Q1004 551 1004 594V720" fill="#ae9f78"/><path d="M768 720V594Q768 570 850 570H946Q986 570 986 594V720" fill="#c3b88c"/><path d="M760 600H994M760 619H994M760 638H994M760 657H994M760 676H994M760 695H994" stroke="#847e60" strokeWidth="3"/><use href="#gate" x="820" y="430" transform="translate(-164 -86) scale(1.2)"/><use href="#temple" x="1120" y="429" transform="translate(-224 -86) scale(1.2)"/><path d="M745 494H928V504H745Z" fill="#bfad77"/></>}
+    {[ [42,407],[105,440],[177,382],[280,430],[365,369],[456,428],[575,373],[655,435],[1005,380],[1205,431],[1243,365],[1130,490],[73,503],[382,493] ].map(([x,y], i) => <use key={i} href="#tree" x={x} y={y} className={i % 3 === 0 ? 'tree' : ''}/>)}
+    {!map && <><use href="#tree" x="1250" y="575" transform="translate(-625 -287) scale(1.5)"/><use href="#tree" x="83" y="560" transform="translate(-41 -280) scale(1.5)"/></>}
+    {Array.from({length: 20}, (_,i) => <rect key={i} className="firefly" x={(i*163+61)%1280} y={350+(i*71)%330} width="3" height="3" fill="#ffe994" style={{animationDelay:`${i*.23}s`}}/>)}
+  </svg>;
+}

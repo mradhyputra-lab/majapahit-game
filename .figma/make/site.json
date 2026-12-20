@@ -1,0 +1,10 @@
+{
+  "description": "Explore Majapahit’s history through a colorful, interactive pixel-art RPG designed to help Indonesian high-school students learn about the kingdom and its legacy.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
