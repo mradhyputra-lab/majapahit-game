@@ -132,7 +132,7 @@ app.post('/api/runs', async (req, res) => {
   }
 });
 
-// 3. Leaderboard Mode Challenge (Skor tertinggi 0-100)
+// 3. Leaderboard Mode Challenge (Skor tertinggi 0-100, tie-break waktu tercepat)
 app.get('/api/leaderboard', async (req, res) => {
   try {
     const [rows] = await pool.query(`
@@ -140,12 +140,13 @@ app.get('/api/leaderboard', async (req, res) => {
         s.id AS student_id,
         s.display_name AS nama_siswa,
         s.class_name AS kelas,
-        MAX(r.score_clamped) AS skor_tertinggi
+        MAX(r.score_clamped) AS skor_tertinggi,
+        MIN(CASE WHEN r.duration_sec > 0 THEN r.duration_sec END) AS waktu_tercepat
       FROM mode_runs r
       JOIN students s ON s.id = r.student_id
       WHERE r.mode = 'challenge'
       GROUP BY s.id, s.display_name, s.class_name
-      ORDER BY skor_tertinggi DESC, s.display_name ASC
+      ORDER BY skor_tertinggi DESC, COALESCE(waktu_tercepat, 999999) ASC, s.display_name ASC
       LIMIT 10
     `);
     res.json(rows);
