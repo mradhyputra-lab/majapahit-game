@@ -146,7 +146,10 @@ app.get('/api/leaderboard', async (req, res) => {
       JOIN students s ON s.id = r.student_id
       WHERE r.mode = 'challenge'
       GROUP BY s.id, s.display_name, s.class_name
-      ORDER BY skor_tertinggi DESC, COALESCE(waktu_tercepat, 999999) ASC, s.display_name ASC
+      ORDER BY
+        skor_tertinggi DESC,
+        COALESCE(MIN(CASE WHEN r.duration_sec > 0 THEN r.duration_sec END), 999999) ASC,
+        s.display_name ASC
       LIMIT 10
     `);
     res.json(rows);

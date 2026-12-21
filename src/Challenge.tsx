@@ -35,7 +35,7 @@ const counts = [paregreg.length + duelCount, mapSlots.length, quiz.length];
 const elapsed = (start: number) => Math.floor(Math.max(0, performance.now() - start) / 1000);
 const clampScore = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
 const API_BASE = (
-  import.meta.env.VITE_API_URL || 'https://majapahit-game-ce4bb.containers.snapdeploy.app/api'
+(import.meta.env.DEV ? 'http://localhost:3001/api' : 'https://majapahit-game-ce4bb.containers.snapdeploy.app/api')
 ).replace(/\/+$/, '');
 
 type View = 'lobby' | 'run' | 'result' | 'board';
@@ -48,9 +48,14 @@ type ApiLeaderboardRow = {
   waktu_tercepat?: number | null;
 };
 
+const rowScore = (row: Standing) => {
+  const raw = (row as Standing & { score?: number }).score;
+  return clampScore(Number.isFinite(Number(raw)) ? Number(raw) : standingScore(row));
+};
+
 function sortStandings(list: Standing[]): Standing[] {
   return [...list].sort((a, b) => {
-    const scoreDiff = clampScore(standingScore(b)) - clampScore(standingScore(a));
+    const scoreDiff = rowScore(b) - rowScore(a);
     if (scoreDiff !== 0) return scoreDiff;
     const aTime = a.seconds > 0 ? a.seconds : Number.MAX_SAFE_INTEGER;
     const bTime = b.seconds > 0 ? b.seconds : Number.MAX_SAFE_INTEGER;
@@ -291,8 +296,8 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
       </div>
     );
   }
-  const high = clampScore(standingScore(sortedRows[0]));
-  const low = clampScore(standingScore(sortedRows[sortedRows.length - 1]));
+  const high = rowScore(sortedRows[0]);
+  const low = rowScore(sortedRows[sortedRows.length - 1]);
   return (
     <div>
       <div className="mb-4 grid grid-cols-2 gap-4">
@@ -321,15 +326,14 @@ function Leaderboard({ rows, loading }: { rows: Standing[]; loading: boolean }) 
             <tr key={`${row.name}-${idx}`} className="border-b border-[#615641]">
               <td className="px-3 py-2">
                 {sortedRows.findIndex(
-                  (other) =>
-                    clampScore(standingScore(other)) === clampScore(standingScore(row)) && other.seconds === row.seconds
+                  (other) => rowScore(other) === rowScore(row) && other.seconds === row.seconds
                 ) + 1}
               </td>
               <th scope="row" className="break-words px-3 py-2 font-normal">
                 {row.name}
                 {row.members?.length ? <span className={`mt-1 block text-[20px] leading-tight ${ink}`}>{row.members.join(' · ')}</span> : null}
               </th>
-              <td className={`px-3 py-2 text-right ${gold}`}>{clampScore(standingScore(row))}</td>
+              <td className={`px-3 py-2 text-right ${gold}`}>{rowScore(row)}</td>
               <td className="px-3 py-2 text-right tabular-nums">{formatDuration(row.seconds)}</td>
             </tr>
           ))}

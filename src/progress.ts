@@ -21,7 +21,8 @@ export function restoreGame(value: unknown, initial: Game): Game | null {
     minigame1Score: number(v.minigame1Score,0,30), minigame2Score: number(v.minigame2Score,0,20),
     bossScore: number(v.bossScore,0,75), perfectBonus: number(v.perfectBonus,0,15), mapHintCost: number(v.mapHintCost,0,6),
     cardsCollected: strings(v.cardsCollected,[]).filter(id=>id==='sumpah-palapa'),
-    badges: strings(v.badges,[]), missionsCompleted: strings(v.missionsCompleted,[]).filter(id=>id==='trowulan'),
+    badges: strings(v.badges,[]), missionsCompleted: strings(v.missionsCompleted,[]).filter(id=>['trowulan','tuban','brantas','bejijong'].includes(id)),
+    extraStars: Object.fromEntries(['tuban','brantas','bejijong'].map(id=>[id,number(v.extraStars?.[id],0,3)])),
     prologSeen: v.prologSeen === true, gajahMet: v.gajahMet === true,
     hasProgress: v.hasProgress === true, earnedStars: number(v.earnedStars,0,3),
     settings: {

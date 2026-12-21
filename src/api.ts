@@ -1,5 +1,5 @@
 const API_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+(import.meta.env.DEV ? 'http://localhost:3001/api' : 'https://majapahit-game-ce4bb.containers.snapdeploy.app/api')
 ).replace(/\/+$/, '');
 
 export type AchievementCode =

@@ -39,8 +39,8 @@ export const content = {
   locations: [
     { id: 'trowulan', name: 'Istana Trowulan', subtitle: 'Misi 1: Sumpah Palapa', x: 43, y: 48 },
     { id: 'tuban', name: 'Pelabuhan Tuban', subtitle: 'Misi 2: Jalur Dagang', x: 73, y: 30 },
-    { id: 'desa', name: 'Lembah Brantas', subtitle: 'Misi 3: Pertanian dan Dawuhan', x: 26, y: 73 },
-    { id: 'bejijong', name: 'Desa Bejijong', subtitle: 'Misi 4: Pelestarian Masa Kini', x: 76, y: 72 },
+    { id: 'brantas', name: 'Lembah Brantas', subtitle: 'Misi 3: Kehidupan Masyarakat', x: 26, y: 73 },
+    { id: 'bejijong', name: 'Desa Bejijong', subtitle: 'Misi 4: Kemunduran dan Warisan', x: 76, y: 72 },
   ],
   mission: 'Temui Mahapatih Gajah Mada di Istana Trowulan dan pelajari Sumpah Palapa.',
   beginMission: 'Mulai Misi', locked: 'Terkunci. Selesaikan misi sebelumnya.',
