@@ -37,7 +37,7 @@ export default function Dialogue(p:Props) {
   const asked=c.topics.filter(t=>p.topics.includes(t.id)).length;
   return <div className="absolute inset-0 z-30 bg-[#08121e]/75"><FocusDialog label={c.npc} close={p.close} className="absolute inset-0">
     <div className="absolute left-20 top-14 w-[300px]">
-      <RpgWindow className="!p-3"><GameImage asset="potret_gajah_mada" className="dialogue-portrait-image h-[314px] sepia-[.3]"/></RpgWindow>
+      <RpgWindow className="!p-3"><GameImage asset="potret_gajah_mada" fallbackOnlyOnError className="dialogue-portrait-image h-[314px] sepia-[.3]"/></RpgWindow>
       <div className="mt-3 border-2 border-[#b99444] bg-[#14202f] px-2 py-1 text-center text-[26px] text-[#f2c14e]">{c.npc}</div>
     </div>
     {phase==='choices' && <RpgWindow className="dialogue-choices absolute right-16 top-16 flex w-[700px] flex-col gap-3">
@@ -48,7 +48,7 @@ export default function Dialogue(p:Props) {
     <RpgWindow className="dialogue-text absolute bottom-8 left-12 right-12 flex min-h-[224px] flex-col justify-between !px-8 !py-5">
       <div className="flex cursor-pointer items-start gap-5" onClick={()=>phase!=='choices'&&phase!=='repeat'&&advance()}>
         <p className="min-h-[110px] flex-1 text-[29px] leading-[1.2]">{phase==='choices'?c.intro[3]:text.slice(0,letters)}</p>
-        {phase==='topic'&&selected===2&&<GameImage asset="potret_hayam_wuruk" className="h-[130px] w-[112px] shrink-0 border-2 border-[#b99444]"/>}
+        {phase==='topic'&&selected===2&&<GameImage asset="potret_hayam_wuruk" fallbackOnlyOnError className="h-[130px] w-[112px] shrink-0 border-2 border-[#b99444]"/>}
       </div>
       <div className="mt-3 flex items-center justify-between">
         <PixelButton className="!text-[12px]" disabled={phase==='repeat'||(phase==='intro'&&line===0)} onClick={previous}>{c.previous}</PixelButton>

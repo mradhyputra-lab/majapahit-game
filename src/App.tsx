@@ -12,7 +12,7 @@ import { AnimatedNumber } from './presentation';
 export type Screen =
   | 'menu' | 'prolog' | 'character' | 'map' | 'explore' | 'dialog' | 'knowledge'
   | 'minigame1' | 'minigame2' | 'boss' | 'feedback' | 'result'
-  | 'archive' | 'pause' | 'settings' | 'credits' | 'challenge' | 'leaderboard'
+  | 'archive' | 'pause' | 'settings' | 'challenge' | 'leaderboard'
   | 'mission2' | 'mission3' | 'mission4';
 type Character = 'pelajar' | 'bhayangkara' | 'saudagar';
 type Settings = { music: boolean; sfx: boolean; textSize: 'normal' | 'large'; reduceMotion: boolean };
@@ -22,12 +22,12 @@ type Navigate = (screen: Screen) => void;
 function Sun({ small = false }: { small?: boolean }) { return <svg width={small ? 32 : 68} height={small ? 32 : 68} viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 1L37 18 54 10 46 27 63 32 46 37 54 54 37 46 32 63 27 46 10 54 18 37 1 32 18 27 10 10 27 18Z" fill="#f2c14e"/><circle cx="32" cy="32" r="13" fill="#82482a"/><circle cx="32" cy="32" r="9" stroke="#f2c14e" strokeWidth="2"/></svg>; }
 function Modal({ children, close }: { children: ReactNode; close: () => void }) {
   useEffect(() => { const previous = document.activeElement as HTMLElement; const el = document.querySelector<HTMLDivElement>('[role=dialog]'); el?.querySelector<HTMLButtonElement>('button')?.focus(); const listener = (e: KeyboardEvent) => { if(e.key === 'Escape') { e.stopPropagation(); close(); } if(e.key === 'Tab' && el) { const list = Array.from(el.querySelectorAll<HTMLElement>('button,input')); const index = list.indexOf(document.activeElement as HTMLElement); e.preventDefault(); list[(index + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus(); } }; window.addEventListener('keydown', listener); return () => { window.removeEventListener('keydown', listener); previous?.focus(); }; }, [close]);
-  return <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#08121e]/80"><div role="dialog" aria-modal="true" aria-label={c.menu[5]}><RpgWindow className="w-[680px] space-y-6">{children}</RpgWindow></div></div>;
+  return <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#08121e]/80"><div role="dialog" aria-modal="true" aria-label={c.menu[4]}><RpgWindow className="w-[680px] space-y-6">{children}</RpgWindow></div></div>;
 }
 export function MenuScreen({ go, seen, saved, resume }: { go: Navigate; seen: boolean; saved: boolean; resume:()=>void }) {
   const [selection, setSelection] = useState(0); const [help, setHelp] = useState(false);
   const entries = [...c.menu.slice(0, 2), c.challengeMenu, 'Leaderboard', ...c.menu.slice(2)];
-  const activate = (index: number) => { if (index === 0) go(seen ? 'character' : 'prolog'); if (index === 1 && saved) resume(); if (index === 2) go('challenge'); if (index === 3) go('leaderboard'); if (index === 4) go('archive'); if (index === 5) go('settings'); if (index === 6) go('credits'); if(index === 7) setHelp(true); };
+  const activate = (index: number) => { if (index === 0) go(seen ? 'character' : 'prolog'); if (index === 1 && saved) resume(); if (index === 2) go('challenge'); if (index === 3) go('leaderboard'); if (index === 4) go('archive'); if (index === 5) go('settings'); if(index === 6) setHelp(true); };
   useEffect(() => { const listener = (e: KeyboardEvent) => { if(help) return; if(['ArrowDown','s','ArrowUp','w'].includes(e.key)) { e.preventDefault(); const direction = ['ArrowDown','s'].includes(e.key) ? 1 : -1; let next = (selection + direction + entries.length) % entries.length; if(next === 1 && !saved) next += direction; setSelection(next); if((e.target as HTMLElement).tagName === 'BUTTON') document.querySelectorAll<HTMLButtonElement>('.menu-item')[next]?.focus(); } if((e.target as HTMLElement).tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); activate(selection); } }; window.addEventListener('keydown',listener); return () => window.removeEventListener('keydown',listener); });
   return <>
     <div className="absolute inset-0 bg-gradient-to-r from-[#0c1d22]/95 via-[#10252b]/45 to-[#10202a]/15" />
@@ -43,7 +43,7 @@ export function MenuScreen({ go, seen, saved, resume }: { go: Navigate; seen: bo
     </div>
     <div className="absolute bottom-16 right-[260px]"><span className="npc-bounce absolute -top-8 left-4 text-[32px] text-[#ffe36c]">!</span><Sprite /></div>
     <footer className="absolute bottom-0 flex h-12 w-full items-center justify-center border-t border-[#c8ae69]/25 bg-[#101d29]/90 text-[22px] tracking-[1px] text-[#d9cfb0]">{c.footer}</footer>
-    {help && <Modal close={() => setHelp(false)}><h2 className="font-pixel text-xl text-[#f2c14e]">{c.menu[5]}</h2>{c.help.map(t => <p key={t}>{t}</p>)}<PixelButton onClick={() => setHelp(false)}>{c.close}</PixelButton></Modal>}
+    {help && <Modal close={() => setHelp(false)}><h2 className="font-pixel text-xl text-[#f2c14e]">{c.menu[4]}</h2>{c.help.map(t => <p key={t}>{t}</p>)}<PixelButton onClick={() => setHelp(false)}>{c.close}</PixelButton></Modal>}
   </>;
 }
 export function PrologScreen({ done, reduced }: { done: () => void; reduced: boolean }) {

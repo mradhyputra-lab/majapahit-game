@@ -1,7 +1,5 @@
-import type { Tile } from './challenge-content';
+import { mapSlots, type Tile } from './challenge-content.ts';
 
-export const CORRECT = 15;
-export const WRONG = -5;
 export const TOTAL = 13;
 export const MIN_TEAM_SIZE = 3;
 export const MAX_TEAM_SIZE = 5;
@@ -70,19 +68,18 @@ export function placeTile(
 }
 
 export function gradeMap(placements: (Tile | null)[]): boolean[] {
-  const answers: Tile[] = ['brantas', 'tuban', 'bajang'];
-  return answers.map((ans, i) => placements[i] === ans);
+  return mapSlots.map((slot, i) => placements[i] === slot.answer);
 }
 
+// 13 penilaian bernilai total 100. Salah atau kalah duel = tidak dapat poin.
 export function scoreFor(answers: boolean[]): number {
-  if (!Array.isArray(answers) || answers.length === 0) return 0;
-  const correctCount = answers.filter(Boolean).length;
-  if (correctCount === 0) return 0;
+  if (!Array.isArray(answers)) return 0;
+  return Math.min(100, Math.round((answers.filter(Boolean).length / TOTAL) * 100));
+}
 
-  const raw = answers.reduce((sum, ok) => sum + (ok ? CORRECT : WRONG), 0);
-  const base = (correctCount / Math.max(1, TOTAL)) * 100;
-  const adjusted = base + raw * 0.25;
-  return Math.max(1, Math.min(100, Math.round(adjusted)));
+// Poin dari satu penilaian, sehingga jumlah semua ronde selalu sama dengan skor akhir.
+export function pointsAt(answers: boolean[], index: number): number {
+  return scoreFor(answers.slice(0, index + 1)) - scoreFor(answers.slice(0, index));
 }
 
 export function standingScore(row: Standing): number {

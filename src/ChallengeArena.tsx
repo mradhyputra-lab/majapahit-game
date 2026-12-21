@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sprite } from './components';
 import { playPixelSound } from './pixel-audio';
 import { arenaOpponents, canAct, enemyShield, ENERGY, fightAction, fightControls, fightTick, FIGHT_TICKS, HP, initialFight, TICK_MS, warningFor, type FightAction } from './arena-logic';
-import { CORRECT, WRONG, signed } from './challenge-logic';
+import { signed } from './challenge-logic';
 
 function Health({ label, hp, enemy = false }: { label: string; hp: number; enemy?: boolean }) {
   return <div>
@@ -13,7 +13,7 @@ function Health({ label, hp, enemy = false }: { label: string; hp: number; enemy
   </div>;
 }
 
-export default function ChallengeArena({ stage, player, paused, onFinish }: { stage: 0 | 1; player: string; paused: boolean; onFinish: (win: boolean) => void }) {
+export default function ChallengeArena({ stage, player, paused, onFinish, winPoints }: { stage: 0 | 1; player: string; paused: boolean; onFinish: (win: boolean) => void; winPoints: number }) {
   const [fight, setFight] = useState(() => initialFight(stage));
   const [started, setStarted] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -103,7 +103,7 @@ export default function ChallengeArena({ stage, player, paused, onFinish }: { st
       ? `${warning.label} · ${warning.blockable ? 'Blok atau elak' : 'Tak bisa diblokir — elak!'}`
       : fight.tick < fight.exposedUntil ? 'Lawan terbuka · kesempatan membalas' : 'Amati gerakan lawan'}</p>}
     <p role="status" className="my-2 min-h-6 text-[22px] leading-none text-[#fff6dc]">{outcome
-      ? outcome === 'win' ? `Menang K.O. · ${signed(CORRECT)} poin` : `${outcome === 'loss' ? 'Tim kalah K.O.' : 'Waktu duel habis'} · ${signed(WRONG)} poin`
+      ? outcome === 'win' ? `Menang K.O. · ${signed(winPoints)} poin` : `${outcome === 'loss' ? 'Tim kalah K.O.' : 'Waktu duel habis'} · 0 poin`
       : fight.message}</p>
     {!started ? <><p className="mb-2 text-[21px] leading-tight text-[#e5d4a8]">{opponent.style}</p><button ref={startButton} type="button" onClick={() => setStarted(true)} className="pixel-button min-h-12 px-4 text-[14px]">Mulai Duel</button></>
       : !outcome && <div role="group" aria-label="Kontrol duel" className="grid grid-cols-6 gap-2 [@media(pointer:coarse)]:grid-cols-3">

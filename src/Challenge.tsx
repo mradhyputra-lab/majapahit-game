@@ -5,8 +5,6 @@ import { playPixelSound } from './pixel-audio';
 import ChallengeArena from './ChallengeArena';
 import { duelCount, mapSlots, mapTiles, paregreg, quiz, rounds, teamRoles, type Tile } from './challenge-content';
 import {
-  CORRECT,
-  WRONG,
   TOTAL,
   MIN_TEAM_SIZE,
   MAX_TEAM_SIZE,
@@ -17,6 +15,7 @@ import {
   hasDuplicateMembers,
   loadStandings,
   placeTile,
+  pointsAt,
   recordStanding,
   scoreFor,
   signed,
@@ -209,12 +208,14 @@ function MapRound({
   placements,
   selected,
   checked,
+  points,
   select,
   place,
 }: {
   placements: (Tile | null)[];
   selected: Tile | null;
   checked: boolean;
+  points: number[];
   select: (tile: Tile) => void;
   place: (slot: number) => void;
 }) {
@@ -250,7 +251,7 @@ function MapRound({
           return checked ? (
             <div key={slot.answer} className="border-2 border-[#615641] bg-[#14202f] px-3 py-2 leading-none">
               <p className={right ? 'text-[#b6efb0]' : 'text-[#ffb7a9]'}>
-                {letters[i]}. {tileLabel(placements[i])} · {signed(right ? CORRECT : WRONG)} poin
+                {letters[i]}. {tileLabel(placements[i])} · {signed(points[i] ?? 0)} poin
               </p>
               {!right && <p className="mt-1">Kunci: {tileLabel(slot.answer)}</p>}
               <p className={`mt-1 text-[21px] ${ink}`}>
@@ -379,6 +380,8 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
   const assigned = assignTeam(members);
   const arenaOpen = view === 'run' && duelStage !== undefined && chosen !== null;
   const lead = round === 1 ? 1 : arenaOpen ? 0 : 2;
+  // Poin jawaban pilihan ganda terakhir (jika duel sudah selesai, ada satu penilaian setelahnya).
+  const choicePoints = pointsAt(answers, answers.length - (duel === null ? 1 : 2));
 
   async function refreshBoard() {
     setBoardLoading(true);
@@ -397,7 +400,6 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
     if (view === 'run' && finish !== null) setView('result');
     else if (view === 'run') setConfirm(true);
     else if (view === 'board') boardOnly ? back() : setView(boardReturn);
-    else if (view === 'result') setView('lobby');
     else back();
   }
 
@@ -549,7 +551,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
           )}
           {view === 'run' && <RunClock start={start} finish={finish} />}
           <PixelButton className="!text-[14px]" onClick={quit}>
-            {view === 'run' ? (finish === null ? 'Keluar' : 'Lihat Hasil') : view === 'lobby' || boardOnly ? 'Menu Utama' : 'Kembali'}
+            {view === 'run' ? (finish === null ? 'Keluar' : 'Lihat Hasil') : view === 'lobby' || view === 'result' || boardOnly ? 'Menu Utama' : 'Kembali'}
           </PixelButton>
         </header>
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
@@ -630,9 +632,9 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                   </ul>
                 </details>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#947b50] pt-3 text-[24px] leading-none">
-                  <span className="text-[#b6efb0]">Benar {signed(CORRECT)}</span>
-                  <span className="text-[#ffb7a9]">Salah {signed(WRONG)}</span>
-                  <span className={ink}>Skor 0–100 poin.</span>
+                  <span className="text-[#b6efb0]">Semua benar = 100</span>
+                  <span className="text-[#ffb7a9]">Salah / kalah duel = tanpa poin</span>
+                  <span className={ink}>{TOTAL} penilaian.</span>
                 </div>
                 <p className={`mt-2 text-[21px] leading-tight ${ink}`}>
                   Peran tetap di semua ronde. Poin tertinggi menentukan peringkat; jika seri, waktu pengerjaan tercepat unggul.
@@ -677,13 +679,13 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                 <div className="mt-3 grid grid-cols-[0.37fr_0.63fr] items-start gap-4">
                   <div className="space-y-2 border-2 border-[#947b50] bg-[#14202f] p-3 text-[23px] leading-tight" role="status">
                     <p className={chosen === question.answer ? 'text-[#b6efb0]' : 'text-[#ffb7a9]'}>
-                      {chosen === question.answer ? `Benar · ${signed(CORRECT)} poin` : `Belum tepat · ${signed(WRONG)} poin`}
+                      {chosen === question.answer ? `Benar · ${signed(choicePoints)} poin` : 'Belum tepat · 0 poin'}
                     </p>
                     <p className={gold}>Kunci: {question.choices[question.answer]}</p>
                     <p>{question.explanation}</p>
                     <p className={`text-[21px] ${ink}`}>{question.source}</p>
                   </div>
-                  <ChallengeArena key={duelStage} stage={duelStage} player={assigned[0]?.member} paused={confirm} onFinish={submitDuel} />
+                  <ChallengeArena key={duelStage} stage={duelStage} player={assigned[0]?.member} paused={confirm} onFinish={submitDuel} winPoints={duel === null ? scoreFor([...answers, true]) - scoreFor(answers) : pointsAt(answers, answers.length - 1)} />
                 </div>
               ) : round === 1 ? (
                 <>
@@ -696,6 +698,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                     placements={placements}
                     selected={selected}
                     checked={mapChecked}
+                    points={mapSlots.map((_, i) => pointsAt(answers, counts[0] + i))}
                     select={(tile) => setSelected(tile === selected ? null : tile)}
                     place={(slot) => {
                       if (selected) {
@@ -732,7 +735,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
               ) : (
                 <div aria-live="polite" className="mt-3 space-y-1 border-2 border-[#947b50] bg-[#14202f] px-4 py-3 text-[24px] leading-tight">
                   <p className={`text-[30px] ${chosen === question.answer ? 'text-[#b6efb0]' : 'text-[#ffb7a9]'}`}>
-                    {chosen === question.answer ? `Benar · ${signed(CORRECT)} poin` : `Belum tepat · ${signed(WRONG)} poin`}
+                    {chosen === question.answer ? `Benar · ${signed(choicePoints)} poin` : 'Belum tepat · 0 poin'}
                   </p>
                   {chosen !== question.answer && <p>Pilihan kelompok: {question.choices[chosen]}</p>}
                   <p className={gold}>Kunci: {question.choices[question.answer]}</p>
@@ -766,16 +769,6 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                   <PixelButton className={`${primary} !text-[14px]`} onClick={() => showBoard('result')}>
                     Lihat Leaderboard
                   </PixelButton>
-                  <PixelButton
-                    className="!text-[14px]"
-                    onClick={() => {
-                      setName('');
-                      setMembers(emptyTeam());
-                      setView('lobby');
-                    }}
-                  >
-                    Kelompok Berikutnya
-                  </PixelButton>
                 </div>
               </section>
               <section aria-label="Skor per ronde" className="space-y-3">
@@ -790,7 +783,7 @@ export default function Challenge({ back, boardOnly = false }: { back: () => voi
                           {section.filter(Boolean).length}/{counts[i]} berhasil
                         </p>
                       </div>
-                      <span className={`shrink-0 ${gold}`}>{signed(scoreFor(section))} poin</span>
+                      <span className={`shrink-0 ${gold}`}>{signed(scoreFor(answers.slice(0, offset + counts[i])) - scoreFor(answers.slice(0, offset)))} poin</span>
                     </div>
                   );
                 })}

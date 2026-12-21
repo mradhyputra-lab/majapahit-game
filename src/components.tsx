@@ -3,35 +3,10 @@ import { ASSETS, type AssetKey } from './assets';
 import { useNotifications } from './game-systems';
 import { content } from './content';
 
-type LegacyAssetKey =
-  | AssetKey
-  | 'foto_buah_maja'
-  | 'keyart_pahlawan'
-  | 'potret_gajah_mada';
-
-const ASSET_ALIAS_MAP: Record<LegacyAssetKey, AssetKey> = {
-  keyartPahlawan: 'keyartPahlawan',
-  candiKompleks: 'candiKompleks',
-  candiStupa: 'candiStupa',
-  fotoBuahMaja2: 'fotoBuahMaja2',
-  fotoWringinLawang: 'fotoWringinLawang',
-  gajahMada: 'gajahMada',
-  hayamWuruk: 'hayamWuruk',
-  appIcon: 'appIcon',
-  keyartPahlawan2: 'keyartPahlawan2',
-  npcWarga: 'npcWarga',
-  pohonBulat: 'pohonBulat',
-  pohonPayung: 'pohonPayung',
-  pohonPinus: 'pohonPinus',
-  pohonTiga: 'pohonTiga',
-  potretRadenWijaya: 'potretRadenWijaya',
-  foto_buah_maja: 'fotoBuahMaja2',
-  keyart_pahlawan: 'keyartPahlawan',
-  potret_gajah_mada: 'gajahMada',
-};
+type LegacyAssetKey = AssetKey;
 
 function resolveAsset(asset: LegacyAssetKey): { key: AssetKey; src: string; alt: string } {
-  const resolvedKey = ASSET_ALIAS_MAP[asset] ?? 'appIcon';
+  const resolvedKey: AssetKey = asset in ASSETS ? asset : 'appIcon';
   const altDict = (content.polish?.alt ?? {}) as Partial<Record<LegacyAssetKey, string>>;
   const alt = altDict[asset] ?? altDict[resolvedKey] ?? resolvedKey;
   return { key: resolvedKey, src: ASSETS[resolvedKey], alt };

@@ -23,7 +23,7 @@ export const content = {
     },
   },
   title: ['KERAJAAN', 'MAJAPAHIT'], tagline: 'JELAJAHI DUNIA PIXEL NUSANTARA',
-  menu: ['Mulai Petualangan', 'Lanjutkan', 'Arsip', 'Pengaturan', 'Kredit', 'Cara Bermain'],
+  menu: ['Mulai Petualangan', 'Lanjutkan', 'Arsip', 'Pengaturan', 'Cara Bermain'],
   challengeMenu: 'Mode Challenge',
   footer: 'Media Pembelajaran Sejarah SMA - Prototype v0.2',
   help: ['Gerak: panah atau WASD.', 'Interaksi: tekan E atau klik tokoh bertanda !.', 'Temukan penemuan, ikuti dialog, selesaikan mini-game, lalu hadapi Tantangan Mahapatih.', 'Kumpulkan Poin Pengetahuan untuk naik peringkat.'],

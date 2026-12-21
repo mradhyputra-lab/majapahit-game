@@ -8,7 +8,6 @@ import MinigameTimeline from './MinigameTimeline';
 import BossMission from './BossMission';
 import { useBossMission } from './use-boss-mission';
 import Archive from './Archive';
-import Credits from './Credits';
 import Pause from './Pause';
 import ExtraMission from './ExtraMission';
 import type { MissionId } from './mission-data';
@@ -82,6 +81,21 @@ export default function GameApplication() {
     return () => window.removeEventListener('resize', resize);
   }, []);
 
+  // Browser hanya mengizinkan layar penuh setelah ada klik/tombol dari pemain.
+  useEffect(() => {
+    const enter = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') return;
+      if (document.fullscreenElement) return;
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    };
+    window.addEventListener('click', enter, true);
+    window.addEventListener('keydown', enter, true);
+    return () => {
+      window.removeEventListener('click', enter, true);
+      window.removeEventListener('keydown', enter, true);
+    };
+  }, []);
+
   const resume = () => {
     setScreen(heldScreen || 'map');
     setHeldScreen(null);
@@ -99,7 +113,7 @@ export default function GameApplication() {
       setScreen('pause');
       return;
     }
-    if (next === 'archive' || next === 'settings' || next === 'credits') {
+    if (next === 'archive' || next === 'settings') {
       returns.current[next] = screen;
       setScreen(next);
       return;
@@ -193,7 +207,7 @@ export default function GameApplication() {
         return;
       }
       if (Array.from(document.querySelectorAll('[role="dialog"]')).some((el) => !el.closest('[inert]'))) return;
-      if (['archive', 'settings', 'credits'].includes(screen)) {
+      if (['archive', 'settings'].includes(screen)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         back();
@@ -361,8 +375,6 @@ export default function GameApplication() {
         return <Pause resume={resume} go={go} leave={leave} />;
       case 'archive':
         return <Archive game={game} back={back} />;
-      case 'credits':
-        return <Credits back={back} />;
       case 'settings':
         return (
           <SettingsScreen
